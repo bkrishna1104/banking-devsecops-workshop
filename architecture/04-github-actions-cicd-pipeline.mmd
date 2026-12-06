@@ -1,0 +1,23 @@
+flowchart LR
+  subgraph b["job: build-and-scan (no cloud credentials)"]
+    s1[01 Prepare] --> s2[02 Checkout + identity] --> s3[03 Build] --> s4[04 Unit tests] --> s5[05 Reports + enforce]
+    s5 --> s6[06 SonarQube] --> s7{07 Quality gate} --> s8{08 Gitleaks} --> s9{09 Trivy fs}
+    s9 --> s10[10 Docker build] --> s11[11 Tag] --> s12{12 Trivy image} --> art[(image artifact)]
+  end
+  subgraph d["job: deploy (environment dev, OIDC, concurrency banking-dev-app)"]
+    s13[13 AWS OIDC auth] --> s14[14 ECR login] --> s15[15 Push] --> s16[16 EKS auth]
+    s16 --> s17[17 Helm deploy] --> s18{18 Rollout} --> s19{19 Smoke test}
+    s19 --> ok([deployed])
+    s17 -.fail.-> rb[20 Helm rollback]
+    s18 -.fail.-> rb
+    s19 -.fail.-> rb
+  end
+  art --> s13
+  s7 -.fail.-> stop([deploy skipped])
+  s8 -.fail.-> stop
+  s9 -.fail.-> stop
+  s12 -.fail.-> stop
+  ok --> n[21 notify job]
+  rb --> n
+  stop --> n
+  c[22 cleanup step in every job]

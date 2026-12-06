@@ -1,0 +1,72 @@
+# TechVantageSolutions Banking - LOCAL all-in-one run (no Kubernetes, no AWS).
+#   docker compose up --build        then open http://localhost:8080
+#   scripts/smoke-test.sh --local    to verify every component
+# Service names (customer-api, account-api, transaction-api) mirror the Kubernetes Service
+# names, so the same DNS-based configuration works in both environments.
+name: banking-local
+
+x-java-env: &java-env
+  BANKING_ENVIRONMENT: LOCAL
+  BANKING_DATA_CUSTOMERS: "1000"
+  BANKING_DATA_ACCOUNTS: "2500"
+  BANKING_DATA_TRANSACTIONS: "10000"
+
+services:
+  customer-api:
+    build: ./banking-customer-api
+    image: banking/customer-api:local
+    environment:
+      <<: *java-env
+    ports: ["8081:8081"]
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:8081/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+
+  account-api:
+    build: ./banking-account-api
+    image: banking/account-api:local
+    environment:
+      <<: *java-env
+      CUSTOMER_API_BASE_URL: http://customer-api:8081
+    ports: ["8082:8082"]
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      customer-api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:8082/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+
+  transaction-api:
+    build: ./banking-transaction-api
+    image: banking/transaction-api:local
+    environment:
+      <<: *java-env
+      ACCOUNT_API_BASE_URL: http://account-api:8082
+    ports: ["8083:8083"]
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      account-api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:8083/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+
+  frontend:
+    build: ./banking-frontend
+    image: banking/frontend:local
+    environment:
+      BANKING_ENVIRONMENT: LOCAL
+    ports: ["8080:8080"]
+    read_only: true
+    tmpfs: [/tmp, /etc/nginx/conf.d]
+    depends_on:
+      transaction-api: {condition: service_healthy}

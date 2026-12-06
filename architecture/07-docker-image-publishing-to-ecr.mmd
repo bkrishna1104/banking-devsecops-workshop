@@ -1,0 +1,10 @@
+flowchart LR
+  src["Source @ commit a1b2c3d"] --> b1["Stage 1: build image<br/>maven / node"]
+  b1 --> b2["Stage 2: runtime image<br/>JRE alpine / nginx-unprivileged<br/>non-root, labels"]
+  b2 --> tag["Local tag<br/>customer-api:1.0.0-42-a1b2c3d"]
+  tag --> scan{"Trivy image scan"}
+  scan -- "CRITICAL found" --> x([Build fails - no push])
+  scan -- clean --> login["aws ecr get-login-password<br/>| docker login"]
+  login --> push["docker push<br/>ACCOUNT.dkr.ecr.REGION.amazonaws.com/banking/customer-api:1.0.0-42-a1b2c3d"]
+  push --> repo[("ECR repo<br/>IMMUTABLE tags<br/>scan on push<br/>lifecycle policy")]
+  repo --> digest["describe-images -> digest recorded in build"]

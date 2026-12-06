@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  actor Dev as Developer
+  participant GH as GitHub (PR + branch protection)
+  participant GA as GitHub Actions
+  participant SQ as SonarQube
+  participant AWS as AWS STS + ECR
+  participant K as EKS (banking-dev)
+  Dev->>GH: push branch, open pull request
+  GH->>GA: pull_request event -> build-and-scan (no secrets for cloud)
+  GA->>SQ: analysis + quality gate
+  GA-->>GH: required check green
+  Dev->>GH: merge to main
+  GH->>GA: push event -> build-and-scan -> deploy (environment dev)
+  GA->>AWS: OIDC AssumeRoleWithWebIdentity, push 1.0.1-43-9f8e7d6
+  GA->>K: helm upgrade --install --wait
+  K->>AWS: nodes pull image from ECR
+  GA->>K: rollout validation + smoke test via port-forward
+  GA-->>Dev: job summary / Slack: success (or failure + automatic rollback)

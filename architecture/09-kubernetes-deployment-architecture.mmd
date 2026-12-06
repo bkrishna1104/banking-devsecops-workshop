@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph ns["namespace banking-dev (Pod Security: restricted)"]
+    direction TB
+    subgraph c["customer-api release"]
+      cd["Deployment<br/>RollingUpdate 1/0"] --> cp["Pod :8081<br/>startup/readiness/liveness"]
+      cs["Service ClusterIP :8081"] --> cp
+      cc["ConfigMap"] -.envFrom.-> cp
+      csa["ServiceAccount<br/>no token"] -.-> cp
+    end
+    subgraph a["account-api release"]
+      ad["Deployment"] --> ap["Pod :8082"]
+      as["Service :8082"] --> ap
+    end
+    subgraph t["transaction-api release"]
+      td["Deployment"] --> tp["Pod :8083"]
+      ts["Service :8083"] --> tp
+    end
+    subgraph f["frontend release"]
+      fd["Deployment"] --> fp["Pod :8080 NGINX"]
+      fs["Service :8080"] --> fp
+    end
+    opt["Optional per chart:<br/>HPA, PDB, NetworkPolicy, Helm test Pod"]
+    rbac["Role + RoleBinding<br/>banking-cicd-deployer"]
+  end
+  fp --> cs & as & ts
+  ap --> cs
+  tp --> as

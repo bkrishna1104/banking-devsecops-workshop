@@ -1,0 +1,15 @@
+sequenceDiagram
+  autonumber
+  participant H as Helm (GitHub Actions deploy job)
+  participant API as EKS API server
+  participant S as Scheduler
+  participant K as kubelet on worker node
+  participant R as Amazon ECR
+  H->>API: Deployment with image banking/customer-api:1.0.0-42-a1b2c3d
+  API->>S: new Pod pending
+  S->>K: Pod bound to node
+  K->>R: authenticate with NODE IAM role (AmazonEC2ContainerRegistryReadOnly)
+  R-->>K: image layers
+  K->>K: start container as UID 10001, read-only root FS
+  K->>API: startup -> readiness probe passes -> Pod Ready
+  Note over K,R: Workflow credentials are NOT used for pulls - wrong node role = ImagePullBackOff

@@ -1,0 +1,15 @@
+# TechVantageSolutions Banking - the single DEV namespace used by the project.
+# Pod Security Admission "restricted" is ENFORCED: every Pod must run as non-root, drop all
+# capabilities, disallow privilege escalation and use the RuntimeDefault seccomp profile.
+# All four Helm charts (and their Helm test Pods) comply.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: banking-dev
+  labels:
+    app.kubernetes.io/part-of: banking-operations-portal
+    techvantage.io/environment: dev
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

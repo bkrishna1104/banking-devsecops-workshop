@@ -1,0 +1,22 @@
+flowchart LR
+  dev["Developer / Student"] -->|"push / pull request"| gh["GitHub<br/>4 repositories<br/>(.github/workflows in each)"]
+  gh -->|events| gha["GitHub Actions<br/>hosted or self-hosted runner"]
+  gha -->|analysis + quality gate| sq["SonarQube<br/>(existing)"]
+  gha -->|Gitleaks + Trivy| sec["Security reports<br/>(run artifacts)"]
+  gha -->|OIDC token| sts["AWS STS<br/>banking-gha-deployer"]
+  gha -->|docker push| ecr
+  gha -->|helm upgrade| eks
+  subgraph aws["AWS account (existing VPC)"]
+    sts
+    ecr[("Amazon ECR<br/>banking/*")]
+    subgraph eks["Amazon EKS cluster (existing)"]
+      subgraph ns["namespace banking-dev"]
+        fe["frontend<br/>NGINX :8080"]
+        ca["customer-api :8081"]
+        aa["account-api :8082"]
+        ta["transaction-api :8083"]
+      end
+    end
+  end
+  ecr -->|image pull by node role| eks
+  emp["Bank employee (student)"] -->|"kubectl port-forward / internal ingress"| fe

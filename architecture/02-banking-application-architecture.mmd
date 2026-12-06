@@ -1,0 +1,19 @@
+flowchart TB
+  browser["Browser<br/>React SPA"] -->|"/ , /assets"| nginx
+  subgraph fePod["frontend Pod"]
+    nginx["NGINX (unprivileged)<br/>static files + reverse proxy"]
+  end
+  nginx -->|"/api/v1/customers"| cust
+  nginx -->|"/api/v1/accounts"| acct
+  nginx -->|"/api/v1/transactions, /api/v1/transfers"| txn
+  subgraph cust["customer-api (Spring Boot)"]
+    c1["Customers + KYC"] --- h1[("H2 in-memory<br/>1,000 customers<br/>1,000 KYC")]
+  end
+  subgraph acct["account-api (Spring Boot)"]
+    a1["Savings + current accounts"] --- h2[("H2 in-memory<br/>2,500 accounts")]
+  end
+  subgraph txn["transaction-api (Spring Boot)"]
+    t1["History + SIMULATED transfers"] --- h3[("H2 in-memory<br/>10,000 transactions")]
+  end
+  acct -->|"GET /api/v1/customers/{id}"| cust
+  txn -->|"GET /api/v1/accounts/{id}"| acct

@@ -1,0 +1,18 @@
+sequenceDiagram
+  autonumber
+  participant W as deploy job (environment dev)
+  participant G as GitHub OIDC provider
+  participant STS as AWS STS
+  participant ECR as Amazon ECR
+  participant EKS as EKS API server
+  W->>G: request ID token (permissions id-token write)
+  G-->>W: JWT sub=repo:org/banking-customer-api:environment:dev, aud=sts.amazonaws.com
+  W->>STS: AssumeRoleWithWebIdentity banking-gha-deployer (session gha-repo-runid, 1h)
+  STS->>STS: trust policy checks issuer, audience and exact subject list
+  STS-->>W: temporary credentials (masked, never stored)
+  W->>ECR: GetAuthorizationToken -> docker login
+  W->>EKS: aws eks update-kubeconfig -> temp kubeconfig in RUNNER_TEMP
+  W->>EKS: kubectl/helm -> exec plugin runs aws eks get-token
+  EKS->>EKS: access entry maps role -> group banking-cicd-deployers
+  EKS->>EKS: RBAC Role (banking-dev only) authorises the request
+  W->>W: cleanup step deletes kubeconfig - job ends, credentials expire

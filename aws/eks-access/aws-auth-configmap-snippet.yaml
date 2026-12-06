@@ -1,0 +1,10 @@
+# LEGACY ALTERNATIVE ONLY - use when the cluster's authenticationMode is CONFIG_MAP (no access entries).
+# Merge this entry into the EXISTING kube-system/aws-auth ConfigMap (never replace the whole object:
+# removing the node role mapping disconnects every worker node). Prefer:
+#   kubectl edit configmap aws-auth -n kube-system
+# Placeholders: <AWS_ACCOUNT_ID>
+mapRoles: |
+  - rolearn: arn:aws:iam::<AWS_ACCOUNT_ID>:role/banking-gha-deployer
+    username: banking-gha-deployer:{{SessionName}}
+    groups:
+      - banking-cicd-deployers

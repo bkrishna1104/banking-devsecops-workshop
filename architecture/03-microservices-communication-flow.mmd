@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  participant U as Employee (browser)
+  participant N as frontend NGINX
+  participant T as transaction-api
+  participant DNS as CoreDNS
+  participant A as account-api
+  U->>N: POST /api/v1/transfers {from, to, amount}
+  N->>DNS: resolve transaction-api.banking-dev.svc.cluster.local
+  DNS-->>N: ClusterIP
+  N->>T: POST /api/v1/transfers
+  T->>DNS: resolve account-api (search domain banking-dev.svc.cluster.local)
+  T->>A: GET /api/v1/accounts/{from}
+  A-->>T: account (status, availableBalance)
+  T->>A: GET /api/v1/accounts/{to}
+  A-->>T: account
+  T->>T: decide SUCCESS / PENDING / FAILED (no balance change)
+  T-->>N: 201 TransferResponse (simulated=true)
+  N-->>U: result rendered with status badge

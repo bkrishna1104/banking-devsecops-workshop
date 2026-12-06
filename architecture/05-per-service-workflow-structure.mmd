@@ -1,0 +1,20 @@
+flowchart TB
+  subgraph repos["4 repositories - each owns complete standalone workflows"]
+    j1["banking-customer-api<br/>ci-cd.yml + rollback.yml (Java)"]
+    j2["banking-account-api<br/>ci-cd.yml + rollback.yml (Java)"]
+    j3["banking-transaction-api<br/>ci-cd.yml + rollback.yml (Java)"]
+    j4["banking-frontend<br/>ci-cd.yml + rollback.yml (Node.js)"]
+  end
+  subgraph same["Identical in all four"]
+    sec["Gitleaks, Trivy fs, Docker build + tag, Trivy image"]
+    dep["deploy job: OIDC, ECR, EKS auth, Helm deploy,<br/>rollout validation, smoke test, rollback"]
+    post["notify job, cleanup steps, rollback.yml"]
+  end
+  subgraph diff["Differs per service"]
+    envb["env block: APP_NAME, APP_PORT, ECR_REPOSITORY,<br/>HELM_CHART_DIR, SONAR_PROJECT_KEY; concurrency group"]
+    build["Toolchain, build, test and Sonar steps<br/>setup-java + Maven vs setup-node + npm"]
+  end
+  j1 & j2 & j3 & j4 --> same
+  j1 & j2 & j3 & j4 --> envb
+  j4 --> build
+  drift["validation/check_workflow_drift.py<br/>fails if shared sections diverge"] -.-> repos

@@ -1,0 +1,15 @@
+flowchart TB
+  start([Helm Deploy stage]) --> prev["helm history --max 1<br/>PREVIOUS_REVISION = 7"]
+  prev --> lint["helm lint + helm template"]
+  lint --> up["helm upgrade --install --wait --timeout 6m<br/>creates revision 8"]
+  up -->|Pods Ready| ro{"Rollout validation<br/>image matches, endpoints"}
+  up -->|timeout / error| fail
+  ro -->|ok| smoke{"Smoke test<br/>port-forward + curl"}
+  ro -->|fail| fail
+  smoke -->|ok| done([Revision 8 live])
+  smoke -->|fail| fail["post failure"]
+  fail --> chk{"DEPLOY_STARTED and<br/>ROLLBACK_ON_FAILURE?"}
+  chk -->|no| keep([Leave for investigation])
+  chk -->|"yes, previous exists"| rb["helm rollback release 7 --wait<br/>creates revision 9 = copy of 7"]
+  chk -->|"yes, first install"| keep
+  rb --> verify["kubectl rollout status"] --> rbdone([Service restored, build FAILED])

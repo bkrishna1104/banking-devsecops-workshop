@@ -1,0 +1,17 @@
+flowchart LR
+  code["Commit"] --> g1{"Unit tests<br/>JUnit / Vitest"}
+  g1 -->|pass| g2{"SonarQube<br/>quality gate"}
+  g2 -->|OK| g3{"Gitleaks<br/>secrets"}
+  g3 -->|none| g4{"Trivy fs<br/>deps + secrets"}
+  g4 -->|"no fixable CRITICAL"| build["Docker build"]
+  build --> g5{"Trivy image<br/>OS + libs"}
+  g5 -->|"no fixable CRITICAL"| push["Push to ECR<br/>(scan on push)"]
+  push --> g6{"Pod Security<br/>restricted"}
+  g6 --> g7{"Rollout +<br/>smoke test"}
+  g7 -->|pass| live([Deployed])
+  g1 -->|fail| blocked([Blocked])
+  g2 -->|ERROR| blocked
+  g3 -->|leak| blocked
+  g4 -->|vuln| blocked
+  g5 -->|vuln| blocked
+  g7 -->|fail| rollback([Rolled back])
